@@ -1,4 +1,4 @@
-name: Build MotionForge APK
+name: MotionForge Unzip and Build
 
 on:
   push:
@@ -13,6 +13,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Unzip project archives
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          find . -maxdepth 2 -type f -name "*.zip" ! -path "./.git/*" -exec unzip -o {} -d . \;
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -22,19 +28,19 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK components
+      - name: Install SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "platforms;android-35"
 
-      - name: Install Godot
+      - name: Download Godot
         run: |
-          wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_linux.x86_64.zip
-          unzip Godot_v4.2.1-stable_linux.x86_64.zip
+          wget -q https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_linux.x86_64.zip
+          unzip -o Godot_v4.2.1-stable_linux.x86_64.zip
           chmod +x Godot_v4.2.1-stable_linux.x86_64
 
-      - name: Install export templates
+      - name: Download export templates
         run: |
-          wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_export_templates.tpz
+          wget -q https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_export_templates.tpz
           mkdir -p ~/.local/share/godot/export_templates/4.2.1.stable
           unzip -q Godot_v4.2.1-stable_export_templates.tpz -d templates
           cp -r templates/templates/* ~/.local/share/godot/export_templates/4.2.1.stable/
