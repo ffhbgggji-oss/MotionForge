@@ -1,62 +1,68 @@
 name: MotionForge 3D APK Build
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+workflow_dispatch:
+push:
+branches:
+- main
 
 jobs:
-  build:
-    runs-on: ubuntu-22.04
+build:
+runs-on: ubuntu-22.04
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+  # ВАЖНО: Java 17 устанавливается первой
+  - name: Setup Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Install Android SDK packages
-        run: |
-          sdkmanager "platform-tools"
-          sdkmanager "platforms;android-34"
-          sdkmanager "build-tools;34.0.0"
+  - name: Setup Android SDK
+    uses: android-actions/setup-android@v3
 
-      - name: Download Godot
-        run: |
-          wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_linux.x86_64.zip
-          unzip Godot_v4.2.1-stable_linux.x86_64.zip
-          chmod +x Godot_v4.2.1-stable_linux.x86_64
+  - name: Install Android SDK packages
+    run: |
+      sdkmanager "platform-tools"
+      sdkmanager "platforms;android-34"
+      sdkmanager "build-tools;34.0.0"
 
-      - name: Download export templates
-        run: |
-          wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/4.2.1.stable
-          unzip -o Godot_v4.2.1-stable_export_templates.tpz \
-          -d ~/.local/share/godot/export_templates/4.2.1.stable
+  - name: Download Godot
+    run: |
+      wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_linux.x86_64.zip
+      unzip -o Godot_v4.2.1-stable_linux.x86_64.zip
+      chmod +x Godot_v4.2.1-stable_linux.x86_64
 
-      - name: Unzip project files
-        run: |
-          echo "Checking project..."
-          ls -la
-          test -f project.godot
+  - name: Install Godot Export Templates
+    run: |
+      wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_export_templates.tpz
+      mkdir -p ~/.local/share/godot/export_templates/4.2.1.stable
+      unzip -o Godot_v4.2.1-stable_export_templates.tpz -d /tmp/godot_templates
+      cp -r /tmp/godot_templates/templates/. ~/.local/share/godot/export_templates/4.2.1.stable/
 
-      - name: Import project
-        run: |
-          ./Godot_v4.2.1-stable_linux.x86_64 \
-          --headless --editor --path . --import
+  - name: Check project
+    run: |
+      test -f project.godot
+      ls -la
 
-      - name: Build APK
-        run: |
-          mkdir -p build
-          ./Godot_v4.2.1-stable_linux.x86_64 \
-          --headless \
-          --path . \
-          --export-debug "Android" build/MotionForge3D.apk
+  - name: Import project
+    run: |
+      ./Godot_v4.2.1-stable_linux.x86_64 \
+      --headless --editor --path . --import
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MotionForge3D-APK
-          path: build/MotionForge3D.apk
+  - name: Build APK
+    run: |
+      mkdir -p build
+      ./Godot_v4.2.1-stable_linux.x86_64 \
+      --headless \
+      --path . \
+      --export-debug "Android" build/MotionForge3D.apk
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: MotionForge3D-APK
+      path: build/MotionForge3D.apk
