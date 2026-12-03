@@ -1,4 +1,4 @@
-name: MotionForge 3D APK Build
+name: MotionForge 3D Test
 
 on:
 workflow_dispatch:
@@ -7,72 +7,37 @@ branches:
 - main
 
 jobs:
-build:
+test:
 runs-on: ubuntu-22.04
 
 steps:
-  - name: Checkout repository
+  - name: Start
+    run: echo "GitHub Actions started"
+
+  - name: Checkout
     uses: actions/checkout@v4
 
-  - name: Unzip MotionForge 3D project
-        run: |
-          if [ -f "MotionForge3D.zip" ]; then
-            unzip -o MotionForge3D.zip -d .
-            echo "Project successfully extracted"
-          else
-            echo "ERROR: MotionForge3D.zip not found!"
-            exit 1
-          fi
-
-  # ВАЖНО: Java 17 устанавливается первой
-  - name: Setup Java 17
-    uses: actions/setup-java@v4
-    with:
-      distribution: temurin
-      java-version: '17'
-
-  - name: Setup Android SDK
-    uses: android-actions/setup-android@v3
-
-  - name: Install Android SDK packages
+  - name: Show files
     run: |
-      sdkmanager "platform-tools"
-      sdkmanager "platforms;android-34"
-      sdkmanager "build-tools;34.0.0"
-
-  - name: Download Godot
-    run: |
-      wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_linux.x86_64.zip
-      unzip -o Godot_v4.2.1-stable_linux.x86_64.zip
-      chmod +x Godot_v4.2.1-stable_linux.x86_64
-
-  - name: Install Godot Export Templates
-    run: |
-      wget https://github.com/godotengine/godot/releases/download/4.2.1-stable/Godot_v4.2.1-stable_export_templates.tpz
-      mkdir -p ~/.local/share/godot/export_templates/4.2.1.stable
-      unzip -o Godot_v4.2.1-stable_export_templates.tpz -d /tmp/godot_templates
-      cp -r /tmp/godot_templates/templates/. ~/.local/share/godot/export_templates/4.2.1.stable/
-
-  - name: Check project
-    run: |
-      test -f project.godot
+      echo "Repository files:"
       ls -la
 
-  - name: Import project
+  - name: Unzip project
     run: |
-      ./Godot_v4.2.1-stable_linux.x86_64 \
-      --headless --editor --path . --import
+      ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
 
-  - name: Build APK
+      if [ -n "$ZIP" ]; then
+        echo "Found archive: $ZIP"
+        unzip -o "$ZIP" -d .
+      else
+        echo "No ZIP found"
+      fi
+
+  - name: Check Godot project
     run: |
-      mkdir -p build
-      ./Godot_v4.2.1-stable_linux.x86_64 \
-      --headless \
-      --path . \
-      --export-debug "Android" build/MotionForge3D.apk
-
-  - name: Upload APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: MotionForge3D-APK
-      path: build/MotionForge3D.apk
+      if [ -f project.godot ]; then
+        echo "Godot project found!"
+      else
+        echo "ERROR: project.godot not found!"
+        exit 1
+      fi
